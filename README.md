@@ -5,8 +5,9 @@ A small CNN designed and trained **from scratch** (280,433 parameters) is compar
 ImageNet-fine-tuned standard models (ResNet-18, MobileNetV3-Large) on **test MAE vs. measured CO₂**.
 Every run, including failed ones, was measured with [CodeCarbon](https://codecarbon.io).
 
-> **Showcase page:** open [`index.html`](index.html) in a browser for the full results with
-> interactive charts (error vs. CO₂ Pareto plot, layer table, ablations, footprint breakdown).
+> ### ▶ [Live showcase page](https://mrtckr05.github.io/Green-CNNs-for-Facial-Age-Regression/)
+> Full results with interactive charts: error vs. CO₂ Pareto plot, layer table, ablations, footprint breakdown.
+> (Same content as [`index.html`](index.html), served by GitHub Pages.)
 
 ## Results at a glance (test set, 1,500 images)
 
