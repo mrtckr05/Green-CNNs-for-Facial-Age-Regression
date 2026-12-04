@@ -1,0 +1,6 @@
+# Keep line endings stable across Windows/macOS/Linux.
+# (The split hash check already normalises CRLF -> LF, so CSVs are safe either way.)
+* text=auto
+*.pt   binary
+*.png  binary
+*.npz  binary

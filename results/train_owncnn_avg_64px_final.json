@@ -1,0 +1,35 @@
+{
+  "best_val_mae": 6.190064907073975,
+  "best_epoch": 27,
+  "epochs_run": 33,
+  "device": "NVIDIA GeForce RTX 3070",
+  "checkpoint": "checkpoints/owncnn_avg_64px_final.pt",
+  "run_name": "owncnn_avg_64px_final",
+  "train_kwh": 0.006203584050185764,
+  "train_kg_co2eq": 0.0028820982995396032,
+  "train_seconds": 118.71398591995239,
+  "hardware": {
+    "cpu_model": "AMD Ryzen 5 5600 6-Core Processor",
+    "gpu_model": "1 x NVIDIA GeForce RTX 3070",
+    "cpu_power_w": 48.549366660825875,
+    "gpu_power_w": 116.93476270637328
+  },
+  "args": {
+    "size": 64,
+    "pool": "avg",
+    "width": 16,
+    "dropout": 0.2,
+    "epochs": 40,
+    "patience": 6,
+    "batch_size": 64,
+    "lr": 0.002,
+    "weight_decay": 0.0005,
+    "loss": "l1",
+    "train_frac": 1.0,
+    "no_amp": false,
+    "num_workers": 0,
+    "device": "auto",
+    "tag": "final",
+    "no_save": false
+  }
+}

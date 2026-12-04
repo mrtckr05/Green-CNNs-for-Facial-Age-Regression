@@ -1,0 +1,11 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+pillow>=10.0
+matplotlib>=3.8
+tabulate>=0.9
+codecarbon>=2.8
+# torch/torchvision: on Windows+CUDA install them FIRST from the PyTorch
+# CUDA index (see docs/RUN_STANDARD_MODELS_WINDOWS.md), then this file.
+torch>=2.3
+torchvision>=0.18

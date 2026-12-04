@@ -1,0 +1,58 @@
+# =====================================================================
+#  CSE655 Green CNN – what goes to GitHub = code + everything needed to
+#  REPRODUCE and VERIFY the numbers. Nothing else.
+# =====================================================================
+
+# ---- Python / environments -----------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+.ipynb_checkpoints/
+.pytest_cache/
+
+# ---- OS / editor ----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---- Dataset: never committed (UTKFace licence: non-commercial research
+#      only, and ~1.2 GB). README explains how to download it.
+data/
+*.npz
+*.tar.gz
+*.zip
+
+# ---- Model weights: ONLY the own-CNN final checkpoints are committed
+#      (4 x 1.1 MB). ResNet-18 / MobileNetV3-L weights stay local; they can
+#      be re-created with src/train_standard.py.
+checkpoints/*
+!checkpoints/owncnn_*_final.pt
+
+# ---- Written reports, course hand-out, AI-usage material -------------
+#      (not part of the reproducible code base)
+docs/
+*.pdf
+*.docx
+*.tex
+Appendix_Chat_Excerpts.*
+*AI_LOG*
+*AI_Usage*
+
+# ---- Byte-identical originals of the logged JSON / console files, kept
+#      locally only. The committed copies differ in one line: the absolute
+#      checkpoint path of the training PC -> checkpoints/<name>.pt
+raw_local/
+
+# ---- CodeCarbon / misc temporary files -------------------------------
+.codecarbon.config
+*.lock
+*.bak
+*.tmp

@@ -1,0 +1,188 @@
+{
+  "run": "std_mobilenet_v3_large_ft_final",
+  "device": "NVIDIA GeForce RTX 3070",
+  "test": {
+    "n": 1500,
+    "MAE": 7.002577929178874,
+    "RMSE": 9.552390424405166,
+    "R2": 0.7672083488605801,
+    "bias_mean_error": -0.3801211675008138
+  },
+  "test_by_group": {
+    "gender_name": [
+      {
+        "gender_name": "female",
+        "n": 719,
+        "MAE": 7.160364371181695,
+        "RMSE": 9.990164649088731,
+        "R2": 0.7340122954216483,
+        "bias_mean_error": -1.0210858585108304
+      },
+      {
+        "gender_name": "male",
+        "n": 781,
+        "MAE": 6.857317427514305,
+        "RMSE": 9.130832167021495,
+        "R2": 0.7884011013659642,
+        "bias_mean_error": 0.20996028299368297
+      }
+    ],
+    "race_name": [
+      {
+        "race_name": "Asian",
+        "n": 219,
+        "MAE": 6.155190115105616,
+        "RMSE": 8.737158116661458,
+        "R2": 0.8211971737983718,
+        "bias_mean_error": -1.3902047997740306
+      },
+      {
+        "race_name": "Black",
+        "n": 285,
+        "MAE": 6.96810083221971,
+        "RMSE": 9.304746495532104,
+        "R2": 0.5915461478688161,
+        "bias_mean_error": -0.22901846902412282
+      },
+      {
+        "race_name": "Indian",
+        "n": 250,
+        "MAE": 6.154609504699707,
+        "RMSE": 8.379446781135814,
+        "R2": 0.7528372104682776,
+        "bias_mean_error": -0.007944465637207031
+      },
+      {
+        "race_name": "Others",
+        "n": 110,
+        "MAE": 5.419327007640492,
+        "RMSE": 7.305851283013105,
+        "R2": 0.7868656551443853,
+        "bias_mean_error": 2.690879214893688
+      },
+      {
+        "race_name": "White",
+        "n": 636,
+        "MAE": 7.9169703999405385,
+        "RMSE": 10.643917603656202,
+        "R2": 0.7599309243345154,
+        "bias_mean_error": -0.7774642038645234
+      }
+    ],
+    "age_group": [
+      {
+        "age_group": "0-12",
+        "n": 217,
+        "MAE": 5.431400343020391,
+        "RMSE": 7.966649428049966,
+        "R2": -4.797609378847464,
+        "bias_mean_error": 4.24562618589621
+      },
+      {
+        "age_group": "13-19",
+        "n": 78,
+        "MAE": 8.536520566695776,
+        "RMSE": 10.215729651943379,
+        "R2": -34.423629158925756,
+        "bias_mean_error": 6.548086044115898
+      },
+      {
+        "age_group": "20-29",
+        "n": 460,
+        "MAE": 4.994554254283075,
+        "RMSE": 6.634094687575227,
+        "R2": -7.1933625611441006,
+        "bias_mean_error": 2.940717365430749
+      },
+      {
+        "age_group": "30-39",
+        "n": 288,
+        "MAE": 5.973553147580889,
+        "RMSE": 7.415222984807702,
+        "R2": -6.407277409274672,
+        "bias_mean_error": -0.7017428676287333
+      },
+      {
+        "age_group": "40-49",
+        "n": 143,
+        "MAE": 8.069461208957058,
+        "RMSE": 9.918503264975122,
+        "R2": -12.677812329493335,
+        "bias_mean_error": -4.259890202875738
+      },
+      {
+        "age_group": "50-59",
+        "n": 145,
+        "MAE": 9.264145094772864,
+        "RMSE": 11.243395498169289,
+        "R2": -19.788189164605946,
+        "bias_mean_error": -4.695256976423592
+      },
+      {
+        "age_group": "60-69",
+        "n": 82,
+        "MAE": 11.02994667611471,
+        "RMSE": 14.543748614331909,
+        "R2": -24.05751716246071,
+        "bias_mean_error": -8.659844375238187
+      },
+      {
+        "age_group": "70+",
+        "n": 87,
+        "MAE": 14.250994627503143,
+        "RMSE": 18.30019627592967,
+        "R2": -6.9906337554598865,
+        "bias_mean_error": -13.250317102191092
+      }
+    ]
+  },
+  "params": 4203313,
+  "flops_per_img": 144298240,
+  "macs_per_img": 72149120.0,
+  "model_mb": 16.230483055114746,
+  "ms_per_img_batch1": 7.010443999997733,
+  "kwh_per_1000_pred": 1.914927132531987e-05,
+  "train": {
+    "best_val_mae": 7.0546979904174805,
+    "best_epoch": 10,
+    "epochs_run": 10,
+    "device": "NVIDIA GeForce RTX 3070",
+    "checkpoint": "checkpoints/std_mobilenet_v3_large_ft_final.pt",
+    "run_name": "std_mobilenet_v3_large_ft_final",
+    "train_kwh": 0.009609158544831553,
+    "train_kg_co2eq": 0.004464280531709112,
+    "train_seconds": 168.9914162158966,
+    "hardware": {
+      "cpu_model": "AMD Ryzen 5 5600 6-Core Processor",
+      "gpu_model": "1 x NVIDIA GeForce RTX 3070",
+      "cpu_power_w": 50.57685514326364,
+      "gpu_power_w": 131.88214241928753
+    },
+    "args": {
+      "model": "mobilenet_v3_large",
+      "scratch": false,
+      "size": 128,
+      "epochs": 10,
+      "patience": 3,
+      "batch_size": 64,
+      "lr_backbone": 0.0001,
+      "lr_head": 0.001,
+      "weight_decay": 0.0001,
+      "freeze_epochs": 1,
+      "loss": "l1",
+      "train_frac": 1.0,
+      "no_amp": false,
+      "num_workers": 0,
+      "device": "auto",
+      "tag": "final",
+      "no_save": false
+    }
+  },
+  "project_footprint": {
+    "n_runs": 3,
+    "kwh": 0.009808263954431512,
+    "kg_co2eq": 0.004556782117533577
+  },
+  "best_val_mae": 7.0546979904174805,
+  "best_epoch": 10
+}

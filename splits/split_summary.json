@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "subset_n": 10000,
+  "n_raw_files": 23708,
+  "excluded": {
+    "duplicate_conflicting_labels": 531,
+    "duplicate_image": 118,
+    "age_outside_1_100": 20,
+    "malformed_name": 5
+  },
+  "sizes": {
+    "train": 7000,
+    "val": 1500,
+    "test": 1500
+  },
+  "age_stats": {
+    "train": {
+      "mean": 33.125,
+      "median": 29.0,
+      "std": 19.766,
+      "min": 1,
+      "max": 100
+    },
+    "val": {
+      "mean": 33.238,
+      "median": 29.0,
+      "std": 19.742,
+      "min": 1,
+      "max": 100
+    },
+    "test": {
+      "mean": 33.161,
+      "median": 29.0,
+      "std": 19.805,
+      "min": 1,
+      "max": 93
+    }
+  },
+  "sha256": {
+    "train": "4471539270680f5c1cffb9a3d54479f8dc193a724698ba97d84156b9fe091554",
+    "val": "b5ee37373a22b238ffee68b4b18212d110d0892b5998b383a4a1f4254e332c91",
+    "test": "92785e9e26fed2a0295b622e77b5514b15a263d8cd801b267b7e799c8cc8853c"
+  }
+}

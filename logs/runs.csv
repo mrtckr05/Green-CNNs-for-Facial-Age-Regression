@@ -1,0 +1,36 @@
+timestamp,project_name,status,duration_s,kg_co2eq,notes
+2026-11-22T17:58:52,cse655_data_prep_split,ok,20.61,0.000084901,parse+dedup+subset+split
+2026-11-22T17:58:58,cse655_data_prep_split,ok,4.55,0.000016090,parse+dedup+subset+split
+2026-11-22T17:59:05,cse655_baseline_mean_median,ok,0.12,0.000000000,constant predictors
+2026-11-22T17:59:10,cse655_cache_images_64px,ok,4.82,0.000018524,
+2026-11-22T17:59:17,cse655_cache_images_128px,ok,6.42,0.000021375,
+2026-11-22T22:17:47,cse655_smoke_windows_cuda,ok,20.28,0.000323630,"Windows setup check: 1 train step + 1 val batch per model, no checkpoint"
+2026-11-22T22:33:56,cse655_std_resnet18_ft_final_aborted,killed,~12,,"NOT measured: process killed after epoch 1 when PowerShell Tee-Object failed (wrong relative log path), so CodeCarbon finally-block never ran. Est. ~0.0002 kg from smoke-run rate. Checkpoint overwritten by the real run."
+2026-11-22T22:39:52,cse655_std_resnet18_ft_final,ok,105.18,0.002839824,train size=128 frac=1.0
+2026-11-22T22:49:11,cse655_std_mobilenet_v3_large_ft_final,ok,168.99,0.004464281,train size=128 frac=1.0
+2026-11-22T23:11:25,cse655_cache_images_96px,ok,64.28,0.000990181,
+2026-11-22T23:21:44,cse655_owncnn_avg_128px_final,ok,479.17,0.013001063,own CNN size=128 pool=avg frac=1.0
+2026-11-28T20:26:40,cse655_owncnn_avg_64px_final,ok,118.71,0.002882098,own CNN size=64 pool=avg frac=1.0
+2026-11-28T20:31:35,cse655_owncnn_avg_96px_final,ok,267.05,0.006941779,own CNN size=96 pool=avg frac=1.0
+2026-11-28T20:37:59,cse655_owncnn_max_64px_final,ok,138.91,0.003416516,own CNN size=64 pool=max frac=1.0
+2026-11-28T20:40:31,cse655_std_resnet18_ft_final_test_inference,ok,4.87,0.000046565,x5
+2026-11-28T20:40:33,cse655_std_resnet18_ft_final_latency,ok,2.06,0.000012558,
+2026-11-28T20:41:24,cse655_std_mobilenet_v3_large_ft_final_test_inference,ok,5.95,0.000066724,x5
+2026-11-28T20:41:27,cse655_std_mobilenet_v3_large_ft_final_latency,ok,3.03,0.000025778,
+2026-11-28T20:42:11,cse655_owncnn_avg_64px_final_test_inference,ok,3.80,0.000018007,x5
+2026-11-28T20:42:13,cse655_owncnn_avg_64px_final_latency,ok,1.95,0.000009361,
+2026-11-28T20:42:59,cse655_owncnn_avg_96px_final_test_inference,ok,4.20,0.000027711,x5
+2026-11-28T20:43:01,cse655_owncnn_avg_96px_final_latency,ok,1.95,0.000009634,
+2026-11-28T20:43:27,cse655_owncnn_avg_128px_final_test_inference,ok,4.77,0.000043947,x5
+2026-11-28T20:43:29,cse655_owncnn_avg_128px_final_latency,ok,1.98,0.000010401,
+2026-11-28T20:45:26,cse655_owncnn_max_64px_final_test_inference,ok,3.78,0.000019062,x5
+2026-11-28T20:45:28,cse655_owncnn_max_64px_final_latency,ok,1.95,0.000009076,
+2026-12-03T19:35:56,cse655_verify_layers_64px_avg,ok,5.08,0.000027675,"layer table check, CPU"
+2026-12-03T19:36:10,cse655_verify_layers_64px_avg,ok,4.66,0.000027307,"layer table check, CPU"
+2026-12-03T19:36:19,cse655_verify_layers_96px_avg,ok,4.73,0.000026735,"layer table check, CPU"
+2026-12-03T19:36:29,cse655_verify_layers_128px_avg,ok,4.85,0.000029582,"layer table check, CPU"
+2026-12-03T19:36:38,cse655_verify_layers_64px_max,ok,4.89,0.000030900,"layer table check, CPU"
+2026-12-03T19:36:52,cse655_verify_layers_96px_avg,ok,4.64,0.000025606,"layer table check, CPU"
+2026-12-03T19:37:01,cse655_verify_layers_128px_avg,ok,4.69,0.000027099,"layer table check, CPU"
+2026-12-03T19:37:11,cse655_verify_layers_64px_max,ok,4.84,0.000029378,"layer table check, CPU"
+2026-12-03T19:37:24,cse655_verify_layers_64px_avg,ok,4.81,0.000030210,"layer table check, CPU"

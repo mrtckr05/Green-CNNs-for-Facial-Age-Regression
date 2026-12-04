@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green CNNs for Image Regression · UTKFace age estimation</title>
+<meta name="description" content="A 280k-parameter CNN trained from scratch vs. fine-tuned ResNet-18 and MobileNetV3-L on UTKFace age regression, with every run's CO2 measured by CodeCarbon.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f7f8f6; --surface:#ffffff; --surface-2:#f1f3f0; --line:#e3e6e1; --grid:#eceeea;
+  --text:#191919; --text-2:#5f6360; --text-3:#8a8e8b;
+  --accent:#0f7a3d; --accent-soft:#e3f2e8; --accent-ink:#0b5c2e;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17;
+  --own:var(--s1); --res:var(--s2); --mob:var(--s3);
+  --good:#0f7a3d; --warn:#b26a00;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#121412; --surface:#1a1c1a; --surface-2:#222522; --line:#2e322e; --grid:#272a27;
+    --text:#efefef; --text-2:#a7aba8; --text-3:#7b807c;
+    --accent:#3fbf74; --accent-soft:#1d2e23; --accent-ink:#7fdba4;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
+    --good:#3fbf74; --warn:#e0a43a;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121412; --surface:#1a1c1a; --surface-2:#222522; --line:#2e322e; --grid:#272a27;
+  --text:#efefef; --text-2:#a7aba8; --text-3:#7b807c;
+  --accent:#3fbf74; --accent-soft:#1d2e23; --accent-ink:#7fdba4;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
+  --good:#3fbf74; --warn:#e0a43a;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+a:hover{border-bottom-color:var(--accent)}
+code,pre{font-family:var(--mono);font-size:.86em}
+code{background:var(--surface-2);padding:.1em .38em;border-radius:5px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:22px;height:54px}
+nav.top .brand{font-weight:650;letter-spacing:-.01em;border:0;color:var(--text);display:flex;align-items:center;gap:9px;white-space:nowrap}
+nav.top .brand svg{flex:none}
+nav.top .links{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav.top .links a{color:var(--text-2);border:0;font-size:14px;white-space:nowrap}
+nav.top .links a:hover{color:var(--text)}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:8px;height:32px;padding:0 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.theme-btn:hover{color:var(--text)}
+
+/* hero */
+header.hero{padding:72px 0 40px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);padding:5px 11px;border-radius:999px}
+h1{font-size:clamp(34px,5.2vw,56px);line-height:1.05;letter-spacing:-.035em;margin:20px 0 18px;font-weight:720;max-width:900px}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:19px;color:var(--text-2);max-width:760px;margin:0}
+.meta{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--text-3);font-size:14px}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+.kpi .k-label{font-size:13px;color:var(--text-2)}
+.kpi .k-val{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .k-val small{font-size:15px;font-weight:550;color:var(--text-2);letter-spacing:0;margin-left:3px}
+.kpi .k-sub{font-size:13px;color:var(--text-3);margin-top:4px}
+.kpi.ok .k-val{color:var(--good)}
+
+/* sections */
+section{padding:56px 0 8px}
+section h2{font-size:28px;letter-spacing:-.025em;margin:0 0 8px;font-weight:700}
+section .sub{color:var(--text-2);margin:0 0 26px;max-width:780px}
+h3{font-size:17px;margin:28px 0 10px;letter-spacing:-.01em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid2>*{min-width:0}
+.note{font-size:14px;color:var(--text-2)}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 12px 12px 0;color:var(--text);margin:18px 0 0}
+.callout strong{color:var(--accent-ink)}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--text-2);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;background:var(--surface-2);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 70%,transparent)}
+tr.final td{background:var(--accent-soft)}
+tr.final:hover td{background:var(--accent-soft)}
+tr.muted td{color:var(--text-3)}
+td.best{font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.tag{display:inline-block;font-size:11px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:6px;margin-left:8px;vertical-align:1px}
+.tag.final{background:var(--accent);color:#fff}
+.tag.pareto{border:1px solid var(--line);color:var(--text-2)}
+.pass{color:var(--good);font-weight:600}
+td.mono,th.mono{font-family:var(--mono);font-size:12.5px}
+
+/* charts */
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.chart-title{font-weight:650;font-size:16px}
+.chart-cap{font-size:13px;color:var(--text-2);margin-top:2px;max-width:620px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;background:var(--surface-2)}
+.seg button{border:0;background:transparent;color:var(--text-2);font:inherit;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--text-2);margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend i.pt{width:10px;height:10px;border-radius:50%}
+.legend i.dash{background:none!important;border-top:2px dashed currentColor;height:0}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{font-family:inherit;fill:var(--text-2);font-size:12px}
+svg.chart .ax line,svg.chart .ax path{stroke:var(--line)}
+svg.chart .gridl{stroke:var(--grid)}
+svg.chart .lbl{fill:var(--text);font-size:12px;font-weight:550}
+svg.chart .lbl2{fill:var(--text-2);font-size:11.5px}
+.tip{position:fixed;pointer-events:none;z-index:50;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.14);opacity:0;transition:opacity .08s;max-width:280px;font-variant-numeric:tabular-nums}
+.tip b{font-weight:650}
+.tip .r{display:flex;justify-content:space-between;gap:16px;color:var(--text-2)}
+.tip .r span:last-child{color:var(--text)}
+
+/* architecture */
+.arch{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 6px;padding:6px 2px 10px}
+.blk{flex:none;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.35;border:1px solid var(--line);background:var(--surface-2);min-width:96px}
+.blk b{display:block;font-size:13px;margin-bottom:2px}
+.blk span{color:var(--text-2)}
+.blk.dc{background:color-mix(in srgb,var(--s1) 13%,var(--surface));border-color:color-mix(in srgb,var(--s1) 35%,var(--line))}
+.blk.bn{background:color-mix(in srgb,var(--s2) 13%,var(--surface));border-color:color-mix(in srgb,var(--s2) 35%,var(--line))}
+.blk.pl{min-width:auto;background:transparent;border-style:dashed;display:flex;align-items:center;color:var(--text-2)}
+.arr{flex:none;align-self:center;color:var(--text-3)}
+
+/* bars */
+.hbar{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 90px;align-items:center;gap:12px;font-size:14px;padding:5px 0}
+.hbar .track{height:14px;background:var(--surface-2);border-radius:4px;position:relative;overflow:hidden}
+.hbar .fill{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:0 4px 4px 0}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.hbar.total{border-top:1px solid var(--line);margin-top:6px;padding-top:11px;font-weight:650}
+.hbar.total .fill{background:var(--accent)}
+
+/* criterion */
+.formula{font-family:var(--mono);font-size:15px;background:var(--surface-2);border-radius:12px;padding:16px 18px;overflow-x:auto;line-height:1.9}
+.gauge{margin-top:22px}
+
+/* code */
+pre{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;line-height:1.6;margin:0}
+pre .c{color:var(--text-3)}
+.steps{counter-reset:s;display:grid;gap:14px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:14px}
+.step::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
+.step h4{margin:3px 0 6px;font-size:15.5px}
+.step p{margin:0 0 8px;color:var(--text-2);font-size:14.5px}
+
+footer{border-top:1px solid var(--line);margin-top:70px;padding:28px 0 50px;color:var(--text-3);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .hbar{grid-template-columns:150px 1fr 90px;font-size:13px}
+  nav.top .links{display:none}
+  header.hero{padding-top:48px}
+}
+@media print{nav.top,.theme-btn,.seg{display:none}.card,.tbl-wrap,.kpi{box-shadow:none}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19l7-7" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg>Green CNN · UTKFace</a>
+    <div class="links">
+      <a href="#results">Results</a><a href="#pareto">Error vs CO₂</a><a href="#model">Own CNN</a><a href="#ablations">Ablations</a><a href="#groups">Error by group</a><a href="#footprint">Footprint</a><a href="#criterion">Acceptance</a><a href="#reproduce">Reproduce</a>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow">CSE655 Deep Learning · Term project</span>
+    <h1>Green CNNs for image regression: <em>age from a face</em>, with every gram of CO₂ counted</h1>
+    <p class="lede">A 280k-parameter CNN designed and trained from scratch, compared with ImageNet-fine-tuned ResNet-18 and MobileNetV3-Large on UTKFace age estimation. Every run was tracked with CodeCarbon: 34 logged runs, plus one crashed run documented with an estimate.</p>
+    <div class="meta">
+      <span>Dataset: UTKFace, 10,000-image stratified subset (70/15/15, seed 42)</span>
+      <span>Hardware: Ryzen 5 5600 + RTX 3070</span>
+      <span>Grid: Turkey, 0.4646 kg CO₂eq/kWh</span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="results">
+  <h2>Results</h2>
+  <p class="sub">Test set, 1,500 images, each model evaluated once. MAE in years. <em>Config CO₂</em> = training + test inference + latency run of that configuration; <em>family CO₂</em> = every run of that model family, ablations included.</p>
+  <div class="tbl-wrap"><table id="resTable"></table></div>
+  <div class="callout"><strong>Reading the table.</strong> Fine-tuned ResNet-18 is the most accurate model and, per configuration, also the cheapest to train, so it is the only point on the training-CO₂ Pareto front. The own CNN comes within 0.11 years of it with 40× fewer parameters, a 1.1 MB file (vs. 42.7 MB) and 2.4× less energy per prediction, starting from random weights.</div>
+</section>
+
+<section id="pareto">
+  <h2>Error vs. CO₂</h2>
+  <p class="sub">Lower-left is better. The Pareto front connects the models that no other model beats on both axes at once. Log scale on the x-axis.</p>
+  <div class="card">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title" id="parTitle">Test MAE vs. configuration CO₂</div>
+        <div class="chart-cap" id="parCap"></div>
+      </div>
+      <div class="seg" role="group" aria-label="x-axis">
+        <button type="button" data-x="config_kg" aria-pressed="true">Training CO₂</button>
+        <button type="button" data-x="kwh_per_1000_pred" aria-pressed="false">Energy per 1,000 predictions</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="pt" style="background:var(--own)"></i>Own CNN (from scratch)</span>
+      <span><i class="pt" style="background:var(--res)"></i>ResNet-18 (ImageNet ft)</span>
+      <span><i class="pt" style="background:var(--mob)"></i>MobileNetV3-L (ImageNet ft)</span>
+      <span style="color:var(--text)"><i style="background:var(--text)"></i>Pareto front</span>
+      <span style="color:var(--good)"><i class="dash"></i>Acceptance bound 6.813</span>
+    </div>
+    <svg class="chart" id="parChart" viewBox="0 0 1000 440" role="img" aria-label="Scatter plot of test MAE against CO2"></svg>
+    <p class="note" style="margin:6px 0 0">The mean baseline (MAE 15.33) is far above this range and is left out of the plot. The static version produced by <code>src/final_report.py</code> is <a href="results/pareto_mae_vs_co2.png">results/pareto_mae_vs_co2.png</a>.</p>
+  </div>
+</section>
+
+<section id="model">
+  <h2>The own CNN</h2>
+  <p class="sub">"VGG head, ResNet tail." Three DoubleConv stages work at high resolution with few channels; two bottleneck stages with residual shortcuts work at low resolution with many channels. Global average pooling makes the parameter count independent of the input size, so the same network runs at 64, 96 and 128 px.</p>
+  <div class="card">
+    <div class="arch" id="arch"></div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="note"><b style="color:var(--text)">Why stacked 3×3 convs.</b> Two 3×3 convs see a 5×5 region with 2·9·C² weights instead of 25·C², plus one extra non-linearity. The early full-resolution layers dominate the MACs, so they get few channels.</div>
+      <div class="note"><b style="color:var(--text)">Why bottlenecks at the end.</b> A 1×1 conv shrinks 256 channels 4× before the 3×3 conv and a 1×1 conv expands them again. The shortcut keeps the deeper tail easy to train from scratch.</div>
+    </div>
+  </div>
+  <h3>Per-layer table (64 px input)</h3>
+  <p class="note" style="margin-top:-4px">Hand formulas (<code>src/layer_calc.py</code>) checked against the real PyTorch module (<code>src/verify_layers.py</code>): shapes by forward hooks, parameters by <code>numel</code>, MACs by hooks and by <code>FlopCounterMode</code>, receptive field by a gradient probe. Every row passes at 64, 96 and 128 px.</p>
+  <div class="tbl-wrap"><table id="layerTable"></table></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card"><div class="chart-title">Where the parameters are</div><div class="chart-cap" style="margin-bottom:10px">Share of the 280,433 trainable parameters per block.</div><div id="parShare"></div></div>
+    <div class="card"><div class="chart-title">Where the compute is</div><div class="chart-cap" style="margin-bottom:10px">Share of the 44.76 M MACs per block at 64 px.</div><div id="macShare"></div></div>
+  </div>
+</section>
+
+<section id="ablations">
+  <h2>Ablations</h2>
+  <p class="sub">Each ablation changes exactly one variable of the own CNN; everything else (40 epochs, AdamW lr 2e-3, cosine schedule, L1 loss, batch 64, horizontal flip) stays fixed. Model selection uses validation MAE only.</p>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Input resolution (avg-pool)</h3>
+      <div class="tbl-wrap"><table id="ablRes"></table></div>
+      <p class="note">MACs grow with the square of the side length, and training energy follows. 96 px gives the best test MAE, but its validation MAE (6.199) is no better than 64 px (6.190) at 2.4× the training CO₂.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Pooling (64 px)</h3>
+      <div class="tbl-wrap"><table id="ablPool"></table></div>
+      <p class="note">Same parameters and MACs. Max-pooling gives the best validation MAE of all own-CNN runs, so it became the final model.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:22px">
+    <div class="chart-head"><div><div class="chart-title">Validation MAE per epoch</div><div class="chart-cap">Own CNN runs train 40 epochs from scratch (avg 64 px stopped early at epoch 33, patience 6); the fine-tuned models need 10. Hover for values.</div></div></div>
+    <div class="legend" id="curveLegend"></div>
+    <svg class="chart" id="curveChart" viewBox="0 0 1000 380" role="img" aria-label="Validation MAE per epoch"></svg>
+  </div>
+</section>
+
+<section id="groups">
+  <h2>Error by age group</h2>
+  <p class="sub">All models struggle with older faces: there are fewer of them in UTKFace and their ages are spread over a wider range. The own CNN is the most accurate of the three for every group under 30; ResNet-18 is best from 30 upward.</p>
+  <div class="card">
+    <div class="legend">
+      <span><i class="pt" style="background:var(--own)"></i>Own CNN max 64 px (final)</span>
+      <span><i class="pt" style="background:var(--res)"></i>ResNet-18 ft</span>
+      <span><i class="pt" style="background:var(--mob)"></i>MobileNetV3-L ft</span>
+    </div>
+    <svg class="chart" id="ageChart" viewBox="0 0 1000 360" role="img" aria-label="Test MAE per age group"></svg>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+    <div><h3 style="margin-top:0">By race (final own CNN)</h3><div class="tbl-wrap"><table id="raceTable"></table></div></div>
+    <div><h3 style="margin-top:0">By gender (final own CNN)</h3><div class="tbl-wrap"><table id="genderTable"></table></div>
+    <p class="note">Mean error (prediction − truth) by age group shows the usual regression-to-the-mean pattern: young faces are over-estimated, older faces under-estimated (70+: −10.7 years for the final model).</p></div>
+  </div>
+</section>
+
+<section id="footprint">
+  <h2>Carbon footprint</h2>
+  <p class="sub">Sum of every measured run in <code>logs/emissions.csv</code>, grouped the way <code>src/final_report.py</code> groups them.</p>
+  <div class="grid2">
+    <div class="card"><div class="chart-title" style="margin-bottom:12px">kg CO₂eq by part of the project</div><div id="fpBars"></div></div>
+    <div class="card">
+      <div class="chart-title" style="margin-bottom:12px">What the numbers say</div>
+      <div id="fpFacts" class="note" style="font-size:14.5px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="criterion">
+  <h2>Acceptance criterion</h2>
+  <p class="sub">From the project specification: the own model must be within 15% of the best standard model and at most 60% of the mean baseline's error.</p>
+  <div class="card">
+    <div class="formula">MAE<sub>own</sub> ≤ min(1.15 × MAE<sub>best</sub>, 0.6 × MAE<sub>mean</sub>)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= min(1.15 × 5.924, 0.6 × 15.328) = min(6.813, 9.197) = <b>6.813</b><br>
+    MAE<sub>own</sub> = <b>6.036</b> &nbsp;→&nbsp; <span class="pass">✓ accepted</span> (11.4% below the bound)</div>
+    <svg class="chart gauge" id="gauge" viewBox="0 0 1000 120" role="img" aria-label="Final model MAE against the acceptance bound"></svg>
+  </div>
+</section>
+
+<section id="reproduce">
+  <h2>Reproduce</h2>
+  <p class="sub">Everything needed is in the repository except the images. Full details, including how to use the weights, are in <a href="README.md">README.md</a>.</p>
+  <div class="steps">
+    <div class="step"><div><h4>Environment</h4><p>Python 3.12. Install a CUDA build of PyTorch first, then the rest.</p>
+<pre>python -m venv .venv
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt</pre></div></div>
+    <div class="step"><div><h4>Dataset</h4><p>Download UTKFace "Aligned &amp; Cropped Faces" (23,708 JPEGs) from the <a href="https://susanqq.github.io/UTKFace/">official page</a> and extract it to <code>data/UTKFace/</code>. Non-commercial research use only. The fixed split is already in <code>splits/</code> and protected by SHA-256 checks.</p></div></div>
+    <div class="step"><div><h4>Cache, baseline and layer checks</h4>
+<pre>python src/cache_images.py --size 64      <span class="c"># also --size 96 and --size 128</span>
+python src/baseline.py                    <span class="c"># mean baseline MAE 15.328</span>
+python src/verify_layers.py --size 64 --pool max   <span class="c"># ALL CHECKS PASSED</span></pre></div></div>
+    <div class="step"><div><h4>Train (CodeCarbon tracks every run)</h4>
+<pre>python src/train_standard.py --model resnet18
+python src/train_standard.py --model mobilenet_v3_large
+python src/train_owncnn.py --size 64       <span class="c"># also --size 96, --size 128</span>
+python src/train_owncnn.py --size 64 --pool max   <span class="c"># final model</span></pre></div></div>
+    <div class="step"><div><h4>Evaluate once, then build the tables</h4>
+<pre>python src/evaluate_final.py --ckpt checkpoints/owncnn_max_64px_final.pt   <span class="c"># per model</span>
+python src/final_report.py
+python src/report_figures.py</pre><p style="margin-top:8px">The four own-CNN checkpoints are committed in <code>checkpoints/</code>, so they can be checked without training; ResNet-18 and MobileNetV3-L weights are re-created by the training step. Test-set markers block a second evaluation; add <code>--force</code> on a fresh clone.</p></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>CSE655 Deep Learning, Gebze Technical University, Fall 2026 · Every number on this page is read from the logged files in this repository.</div>
+    <div>UTKFace: Zhang, Song &amp; Qi, CVPR 2017 · Energy: CodeCarbon 3.3.2</div>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const D = {"table": [{"model": "std_resnet18_ft_final", "params": "11177025", "mflops_per_img": "1184.367616", "test_mae": "5.924494904836019", "test_rmse": "8.213451731005543", "test_r2": "0.8278945235534041", "train_kwh": "0.0061125895641338", "train_kg_co2eq": "0.0028398235352427", "config_kg": "0.0028989469420045784", "family_kg": "0.0028989469420045784", "ms_per_img": "2.935720499999661", "model_mb": "42.71265697479248", "kwh_per_1000_pred": "1.3363913837184144e-05", "acceptable": "True", "pareto": "True"}, {"model": "std_mobilenet_v3_large_ft_final", "params": "4203313", "mflops_per_img": "144.29824", "test_mae": "7.002577929178874", "test_rmse": "9.552390424405166", "test_r2": "0.7672083488605801", "train_kwh": "0.0096091585448315", "train_kg_co2eq": "0.0044642805317091", "config_kg": "0.004556782117533577", "family_kg": "0.004556782117533577", "ms_per_img": "7.010443999997733", "model_mb": "16.230483055114746", "kwh_per_1000_pred": "1.914927132531987e-05", "acceptable": "True", "pareto": "False"}, {"model": "owncnn_avg_64px_final", "params": "280433", "mflops_per_img": "89.522688", "test_mae": "6.060903686523438", "test_rmse": "8.62382129793718", "test_r2": "0.8102670459395303", "train_kwh": "0.0062035840501857", "train_kg_co2eq": "0.0028820982995396", "config_kg": "0.0029094662386241494", "family_kg": "0.026388655030867077", "ms_per_img": "2.592778999996881", "model_mb": "1.1239118576049805", "kwh_per_1000_pred": "5.167944306255864e-06", "acceptable": "True", "pareto": "False"}, {"model": "owncnn_avg_96px_final", "params": "280433", "mflops_per_img": "201.425408", "test_mae": "5.952238265991211", "test_rmse": "8.470748976525119", "test_r2": "0.8169427661729289", "train_kwh": "0.0149418594997751", "train_kg_co2eq": "0.0069417787375625", "config_kg": "0.006979124022307016", "family_kg": "0.026388655030867077", "ms_per_img": "2.59491849999904", "model_mb": "1.1239118576049805", "kwh_per_1000_pred": "7.952866234385812e-06", "acceptable": "True", "pareto": "False"}, {"model": "owncnn_avg_128px_final", "params": "280433", "mflops_per_img": "358.089216", "test_mae": "6.082429522196452", "test_rmse": "8.625091454610038", "test_r2": "0.8102111523126927", "train_kwh": "0.0279841894822038", "train_kg_co2eq": "0.0130010626547791", "config_kg": "0.013055410724710566", "family_kg": "0.026388655030867077", "ms_per_img": "2.563522499995088", "model_mb": "1.1239118576049805", "kwh_per_1000_pred": "1.2612626316816272e-05", "acceptable": "True", "pareto": "False"}, {"model": "owncnn_max_64px_final", "params": "280433", "mflops_per_img": "89.522688", "test_mae": "6.036301153818767", "test_rmse": "8.570462130520774", "test_r2": "0.812607695504594", "train_kwh": "0.0073538938107014", "train_kg_co2eq": "0.0034165161099385", "config_kg": "0.0034446540452253405", "family_kg": "0.026388655030867077", "ms_per_img": "2.611735000000408", "model_mb": "1.1239118576049805", "kwh_per_1000_pred": "5.470752365512235e-06", "acceptable": "True", "pareto": "False"}], "groups": {"owncnn_avg_128px_final": {"age": [["0-12", 217, 3.088496353219731, 1.9021783819945726], ["13-19", 78, 7.013319406753931, 4.997554192176232], ["20-29", 460, 4.0706347755763845, 1.9942304611206054], ["30-39", 288, 5.776908212237888, -0.9845588207244873], ["40-49", 143, 7.455826272497644, -3.1978380296613786], ["50-59", 145, 9.072833633422851, -4.783391294808223], ["60-69", 82, 10.290083419985887, -6.465990834119843], ["70+", 87, 13.156657756060019, -11.819179644529846]], "race": [["Asian", 219, 5.17467002346091], ["Black", 285, 6.293502446224815], ["Indian", 250, 5.3942431030273434], ["Others", 110, 4.59459114074707], ["White", 636, 6.828266587647252]], "gender": [["female", 719, 5.916041998936172], ["male", 781, 6.23560830481379]], "val": 6.199959754943848, "best_epoch": 38, "epochs": 40, "sec": 479.16865611076355, "bias": -0.8486582972208658}, "owncnn_avg_64px_final": {"age": [["0-12", 217, 2.5198072969638807, 1.4887065975347422], ["13-19", 78, 7.49647463285006, 5.24348635551257], ["20-29", 460, 3.9150325277577274, 2.243632283418075], ["30-39", 288, 5.627268075942993, -1.71981762515174], ["40-49", 143, 8.085202117066283, -5.145979207712454], ["50-59", 145, 10.051265624473835, -5.165067672729492], ["60-69", 82, 10.140696897739318, -6.587298579332305], ["70+", 87, 12.564478073997059, -10.126527150472006]], "race": [["Asian", 219, 4.693874063012807], ["Black", 285, 6.323942980849952], ["Indian", 250, 5.142904029846191], ["Others", 110, 4.2039653431285515], ["White", 636, 7.095772272385891]], "gender": [["female", 719, 5.746664898783507], ["male", 781, 6.350196501356996]], "val": 6.190064907073975, "best_epoch": 27, "epochs": 33, "sec": 118.71398591995239, "bias": -1.0914476954142251}, "std_mobilenet_v3_large_ft_final": {"age": [["0-12", 217, 5.431400343020391, 4.24562618589621], ["13-19", 78, 8.536520566695776, 6.548086044115898], ["20-29", 460, 4.994554254283075, 2.940717365430749], ["30-39", 288, 5.973553147580889, -0.7017428676287333], ["40-49", 143, 8.069461208957058, -4.259890202875738], ["50-59", 145, 9.264145094772864, -4.695256976423592], ["60-69", 82, 11.02994667611471, -8.659844375238187], ["70+", 87, 14.250994627503143, -13.250317102191092]], "race": [["Asian", 219, 6.155190115105616], ["Black", 285, 6.96810083221971], ["Indian", 250, 6.154609504699707], ["Others", 110, 5.419327007640492], ["White", 636, 7.9169703999405385]], "gender": [["female", 719, 7.160364371181695], ["male", 781, 6.857317427514305]], "val": 7.0546979904174805, "best_epoch": 10, "epochs": 10, "sec": 168.9914162158966, "bias": -0.3801211675008138}, "owncnn_avg_96px_final": {"age": [["0-12", 217, 2.714942914549656, 1.7477308528214557], ["13-19", 78, 6.363652645013271, 4.51542233198117], ["20-29", 460, 4.125110311093538, 2.236198657491933], ["30-39", 288, 5.628090639909108, -0.7245502140786912], ["40-49", 143, 7.776667121407035, -3.6053094263676995], ["50-59", 145, 9.301804772738752, -5.035659342798693], ["60-69", 82, 10.077657653064263, -6.057875935624286], ["70+", 87, 11.92202315933403, -10.307140262647607]], "race": [["Asian", 219, 4.781702720955627], ["Black", 285, 6.131777211239464], ["Indian", 250, 5.053538787841797], ["Others", 110, 4.104907677390359], ["White", 636, 6.947615497517136]], "gender": [["female", 719, 5.857313816670085], ["male", 781, 6.03962709961719]], "val": 6.198885440826416, "best_epoch": 36, "epochs": 40, "sec": 267.0502669811249, "bias": -0.7251702829996745}, "std_resnet18_ft_final": {"age": [["0-12", 217, 3.7357757498042377, 2.4923392968243716], ["13-19", 78, 7.295647254356971, 6.306459377973508], ["20-29", 460, 4.6562587903893515, 3.279956386400306], ["30-39", 288, 5.250535269578298, -0.4330645336045159], ["40-49", 143, 6.487193554431409, -2.3028777329238146], ["50-59", 145, 8.211151241434031, -3.6846203113424365], ["60-69", 82, 9.316216957278368, -5.091231788077006], ["70+", 87, 11.158275100006454, -8.704412065703293]], "race": [["Asian", 219, 4.642416531636835], ["Black", 285, 6.173364880210475], ["Indian", 250, 5.5930791015625], ["Others", 110, 4.475089350613681], ["White", 636, 6.635400223282148]], "gender": [["female", 719, 5.933475695996026], ["male", 781, 5.9162270574044635]], "val": 5.944442272186279, "best_epoch": 10, "epochs": 10, "sec": 105.1815185546875, "bias": 0.25230166244506835}, "owncnn_max_64px_final": {"age": [["0-12", 217, 2.888773412748416, 2.0526270536783104], ["13-19", 78, 6.536255420782627, 4.746500895573543], ["20-29", 460, 4.429189201023267, 2.9115821092025094], ["30-39", 288, 5.870634774367015, -0.5662674440277947], ["40-49", 143, 7.7150031536609145, -3.764084329138269], ["50-59", 145, 8.52862558036015, -4.252802026682887], ["60-69", 82, 9.82370264937238, -6.733985156547733], ["70+", 87, 12.001728189402613, -10.711933092139233]], "race": [["Asian", 219, 4.894710619155675], ["Black", 285, 5.743491390295196], ["Indian", 250, 5.382130386352539], ["Others", 110, 4.569369056008079], ["White", 636, 7.071465198348903]], "gender": [["female", 719, 6.032136986086531], ["male", 781, 6.040134747416048]], "val": 6.077121734619141, "best_epoch": 40, "epochs": 40, "sec": 138.90784859657288, "bias": -0.4314369519551595}}, "hist": {"owncnn_avg_64px_final": [[1, 14.595], [2, 11.127], [3, 10.849], [4, 9.635], [5, 11.684], [6, 8.655], [7, 10.794], [8, 7.857], [9, 8.593], [10, 7.83], [11, 7.218], [12, 6.881], [13, 7.101], [14, 6.867], [15, 7.588], [16, 6.8], [17, 6.587], [18, 9.909], [19, 6.85], [20, 6.61], [21, 7.119], [22, 6.475], [23, 6.372], [24, 6.538], [25, 6.565], [26, 6.542], [27, 6.19], [28, 6.882], [29, 6.346], [30, 6.259], [31, 6.316], [32, 6.303], [33, 6.324]], "owncnn_avg_128px_final": [[1, 15.373], [2, 13.983], [3, 10.818], [4, 12.005], [5, 12.373], [6, 9.699], [7, 8.588], [8, 8.371], [9, 10.768], [10, 7.319], [11, 8.828], [12, 7.377], [13, 8.518], [14, 7.408], [15, 7.303], [16, 6.911], [17, 6.885], [18, 7.152], [19, 6.904], [20, 8.632], [21, 6.835], [22, 6.455], [23, 6.614], [24, 6.46], [25, 7.235], [26, 6.396], [27, 6.331], [28, 6.638], [29, 6.362], [30, 6.434], [31, 6.363], [32, 6.258], [33, 6.347], [34, 6.235], [35, 6.318], [36, 6.312], [37, 6.246], [38, 6.2], [39, 6.215], [40, 6.214]], "owncnn_avg_96px_final": [[1, 17.183], [2, 11.35], [3, 10.559], [4, 9.556], [5, 11.73], [6, 9.023], [7, 8.249], [8, 7.956], [9, 8.274], [10, 9.066], [11, 8.043], [12, 7.349], [13, 7.116], [14, 7.208], [15, 7.132], [16, 6.695], [17, 6.763], [18, 7.181], [19, 6.556], [20, 6.751], [21, 6.854], [22, 6.73], [23, 6.329], [24, 6.446], [25, 6.334], [26, 6.731], [27, 6.274], [28, 6.351], [29, 6.462], [30, 6.394], [31, 6.277], [32, 6.231], [33, 6.283], [34, 6.322], [35, 6.339], [36, 6.199], [37, 6.271], [38, 6.247], [39, 6.245], [40, 6.241]], "std_resnet18_ft_final": [[1, 11.856], [2, 9.071], [3, 7.301], [4, 7.08], [5, 6.836], [6, 6.428], [7, 6.1], [8, 6.094], [9, 6.104], [10, 5.944]], "owncnn_max_64px_final": [[1, 13.185], [2, 9.255], [3, 12.468], [4, 9.769], [5, 18.458], [6, 8.319], [7, 8.338], [8, 7.346], [9, 7.666], [10, 7.326], [11, 7.057], [12, 6.862], [13, 8.369], [14, 7.606], [15, 8.71], [16, 6.983], [17, 6.444], [18, 7.059], [19, 6.465], [20, 7.274], [21, 6.447], [22, 6.97], [23, 6.185], [24, 6.459], [25, 6.317], [26, 6.307], [27, 6.158], [28, 6.684], [29, 6.252], [30, 6.142], [31, 6.147], [32, 6.144], [33, 6.148], [34, 6.111], [35, 6.17], [36, 6.099], [37, 6.142], [38, 6.085], [39, 6.078], [40, 6.077]], "std_mobilenet_v3_large_ft_final": [[1, 11.648], [2, 8.565], [3, 7.988], [4, 7.636], [5, 7.348], [6, 7.318], [7, 7.186], [8, 7.141], [9, 7.081], [10, 7.055]]}, "layers": [{"block": "00 DoubleConv 3->16", "shape": "(16, 64, 64)", "params": "2,800", "macs": "11,206,656", "rf": "5"}, {"block": "01 Pool 2x2", "shape": "(16, 32, 32)", "params": "0", "macs": "0", "rf": "6"}, {"block": "02 DoubleConv 16->32", "shape": "(32, 32, 32)", "params": "13,952", "macs": "14,155,776", "rf": "14"}, {"block": "03 Pool 2x2", "shape": "(32, 16, 16)", "params": "0", "macs": "0", "rf": "16"}, {"block": "04 DoubleConv 32->64", "shape": "(64, 16, 16)", "params": "55,552", "macs": "14,155,776", "rf": "32"}, {"block": "05 Pool 2x2", "shape": "(64, 8, 8)", "params": "0", "macs": "0", "rf": "36"}, {"block": "06 Bottleneck 64->128 (mid 32)", "shape": "(128, 8, 8)", "params": "24,192", "macs": "1,507,328", "rf": "52"}, {"block": "07 Bottleneck 128->128 (mid 32)", "shape": "(128, 8, 8)", "params": "17,792", "macs": "1,114,112", "rf": "68"}, {"block": "08 Pool 2x2", "shape": "(128, 4, 4)", "params": "0", "macs": "0", "rf": "76"}, {"block": "09 Bottleneck 128->256 (mid 64)", "shape": "(256, 4, 4)", "params": "95,488", "macs": "1,507,328", "rf": "108"}, {"block": "10 Bottleneck 256->256 (mid 64)", "shape": "(256, 4, 4)", "params": "70,400", "macs": "1,114,112", "rf": "140"}, {"block": "11 GAP", "shape": "(256, 1, 1)", "params": "0", "macs": "0", "rf": "global"}, {"block": "12 Dropout+Linear", "shape": "(1,)", "params": "257", "macs": "256", "rf": "global"}], "emissions": [{"p": "data_prep_split", "kwh": 0.00018274561711317786, "kg": 8.490105527214285e-05, "s": 20.498804125003517, "cpu": 0.00016567432016903073, "gpu": 0.0, "ram": 1.7071296944147134e-05, "os": "Mac", "t": "2026-11-22T17:58:52"}, {"p": "data_prep_split", "kwh": 3.4633575845985e-05, "kg": 1.609027446798279e-05, "s": 4.448130625009071, "cpu": 3.093427115851457e-05, "gpu": 0.0, "ram": 3.6993046874704303e-06, "os": "Mac", "t": "2026-11-22T17:58:58"}, {"p": "baseline_mean_median", "kwh": 7.176394865382464e-10, "kg": 3.334052584928577e-10, "s": 0.025451541994698346, "cpu": 5.831944872625173e-10, "gpu": 0.0, "ram": 1.3444499927572908e-10, "os": "Mac", "t": "2026-11-22T17:59:05"}, {"p": "cache_images_64px", "kwh": 3.987281181908998e-05, "kg": 1.852435015178374e-05, "s": 4.727991458028555, "cpu": 3.5944010985756074e-05, "gpu": 0.0, "ram": 3.928800833333905e-06, "os": "Mac", "t": "2026-11-22T17:59:10"}, {"p": "cache_images_128px", "kwh": 4.6008665425045215e-05, "kg": 2.1374981835160055e-05, "s": 6.331126666045748, "cpu": 4.0742151224221294e-05, "gpu": 0.0, "ram": 5.266514200823925e-06, "os": "Mac", "t": "2026-11-22T17:59:17"}, {"p": "smoke_windows_cuda", "kwh": 0.0006965994877791108, "kg": 0.000323630369629346, "s": 16.8808611999998, "cpu": 0.00027740928333400003, "gpu": 0.00032569553833399975, "ram": 9.34946661111111e-05, "os": "Win", "t": "2026-11-22T22:17:47"}, {"p": "std_resnet18_ft_final", "kwh": 0.00611258956413389, "kg": 0.0028398235352427074, "s": 102.40885560000015, "cpu": 0.0015321412708330002, "gpu": 0.004011768209411994, "ram": 0.000568680083888896, "os": "Win", "t": "2026-11-22T22:39:52"}, {"p": "std_mobilenet_v3_large_ft_final", "kwh": 0.009609158544831553, "kg": 0.004464280531709112, "s": 166.1904153999999, "cpu": 0.0024059462916660008, "gpu": 0.006280350857610001, "ram": 0.0009228613955555551, "os": "Win", "t": "2026-11-22T22:49:11"}, {"p": "cache_images_96px", "kwh": 0.002131319381318206, "kg": 0.0009901811460891002, "s": 61.05421949999982, "cpu": 0.0009084336375000001, "gpu": 0.0008839401515959994, "ram": 0.0003389455922222068, "os": "Win", "t": "2026-11-22T23:11:25"}, {"p": "owncnn_avg_128px_final", "kwh": 0.027984189482203856, "kg": 0.01300106265477916, "s": 476.3234461000002, "cpu": 0.0071006187208330004, "gpu": 0.018238533757481995, "ram": 0.0026450370038888743, "os": "Win", "t": "2026-11-22T23:21:44"}, {"p": "owncnn_avg_64px_final", "kwh": 0.006203584050185764, "kg": 0.0028820982995396032, "s": 115.71279080000022, "cpu": 0.001628905475, "gpu": 0.003932179812407982, "ram": 0.0006424987627777835, "os": "Win", "t": "2026-11-28T20:26:40"}, {"p": "owncnn_avg_96px_final", "kwh": 0.01494185949977514, "kg": 0.006941778737562533, "s": 264.31121209999947, "cpu": 0.003720561845834, "gpu": 0.009753545302830013, "ram": 0.0014677523511111253, "os": "Win", "t": "2026-11-28T20:31:35"}, {"p": "owncnn_max_64px_final", "kwh": 0.007353893810701453, "kg": 0.003416516109938545, "s": 136.16115009999885, "cpu": 0.0019222067041670002, "gpu": 0.0046755329070899965, "ram": 0.0007561541994444572, "os": "Win", "t": "2026-11-28T20:37:59"}, {"p": "std_resnet18_ft_final_test_inference", "kwh": 0.00010022935377888109, "kg": 4.656515455471525e-05, "s": 2.094503700000132, "cpu": 2.9475329166e-05, "gpu": 5.923838072399712e-05, "ram": 1.1515643888883966e-05, "os": "Win", "t": "2026-11-28T20:40:31"}, {"p": "std_resnet18_ft_final_latency", "kwh": 2.7031060357314933e-05, "kg": 1.2558252207163515e-05, "s": 0.7403912000008859, "cpu": 8.943045834e-06, "gpu": 1.3987511189972324e-05, "ram": 4.100503333342607e-06, "os": "Win", "t": "2026-11-28T20:40:33"}, {"p": "std_mobilenet_v3_large_ft_final_test_inference", "kwh": 0.000143619534939899, "kg": 6.672362525958793e-05, "s": 3.2285733000007895, "cpu": 4.1501120833e-05, "gpu": 8.430034521800245e-05, "ram": 1.781806888889656e-05, "os": "Win", "t": "2026-11-28T20:41:24"}, {"p": "std_mobilenet_v3_large_ft_final_latency", "kwh": 5.548587466021202e-05, "kg": 2.577796056488926e-05, "s": 1.6836618999986968, "cpu": 1.8445245834000004e-05, "gpu": 2.769946660399758e-05, "ram": 9.341162222214432e-06, "os": "Win", "t": "2026-11-28T20:41:27"}, {"p": "owncnn_avg_64px_final_test_inference", "kwh": 3.8759582296918975e-05, "kg": 1.8007159300996397e-05, "s": 1.070620600001348, "cpu": 1.40982e-05, "gpu": 1.884334840801527e-05, "ram": 5.8180338889037055e-06, "os": "Win", "t": "2026-11-28T20:42:11"}, {"p": "owncnn_avg_64px_final_latency", "kwh": 2.0148648008232452e-05, "kg": 9.360779783552682e-06, "s": 0.6421996999997646, "cpu": 7.3004000000000004e-06, "gpu": 9.315840786006113e-06, "ram": 3.5324072222263365e-06, "os": "Win", "t": "2026-11-28T20:42:13"}, {"p": "owncnn_avg_96px_final_test_inference", "kwh": 5.96464967578936e-05, "kg": 2.7710927342762754e-05, "s": 1.4773291000001336, "cpu": 2.0182008333e-05, "gpu": 3.136446953599936e-05, "ram": 8.100018888894233e-06, "os": "Win", "t": "2026-11-28T20:42:59"}, {"p": "owncnn_avg_96px_final_latency", "kwh": 2.073751125034758e-05, "kg": 9.634357401753981e-06, "s": 0.6379367999998067, "cpu": 6.963120833000001e-06, "gpu": 1.02438970840113e-05, "ram": 3.5304933333362795e-06, "os": "Win", "t": "2026-11-28T20:43:01"}, {"p": "owncnn_avg_128px_final_test_inference", "kwh": 9.459469737612203e-05, "kg": 4.3947372075183026e-05, "s": 2.0122095000006084, "cpu": 2.7763633333000005e-05, "gpu": 5.574837793201337e-05, "ram": 1.1082686111108666e-05, "os": "Win", "t": "2026-11-28T20:43:27"}, {"p": "owncnn_avg_128px_final_latency", "kwh": 2.238702383688524e-05, "kg": 1.0400697856283166e-05, "s": 0.6621130000003177, "cpu": 7.674766666e-06, "gpu": 1.1046953281995675e-05, "ram": 3.6653038888895633e-06, "os": "Win", "t": "2026-11-28T20:43:29"}, {"p": "owncnn_max_64px_final_test_inference", "kwh": 4.103064274134176e-05, "kg": 1.9062262188629004e-05, "s": 1.0562064000005194, "cpu": 1.4125312500000001e-05, "gpu": 2.113501690800823e-05, "ram": 5.770313333333534e-06, "os": "Win", "t": "2026-11-28T20:45:26"}, {"p": "owncnn_max_64px_final_latency", "kwh": 1.95349689792886e-05, "kg": 9.075673098211774e-06, "s": 0.6357911999984935, "cpu": 6.875575000000001e-06, "gpu": 9.140840645960324e-06, "ram": 3.5185533333282775e-06, "os": "Win", "t": "2026-11-28T20:45:28"}, {"p": "verify_layers_64px_avg", "kwh": 5.956998782377835e-05, "kg": 2.7675382363097888e-05, "s": 1.8397498000001633, "cpu": 2.62511e-05, "gpu": 2.3668630045999006e-05, "ram": 9.65025777777934e-06, "os": "Win", "t": "2026-12-03T19:35:56"}, {"p": "verify_layers_64px_avg", "kwh": 5.8777859371775005e-05, "kg": 2.7307370574095462e-05, "s": 1.6847427000000152, "cpu": 2.56865375e-05, "gpu": 2.3867519093997286e-05, "ram": 9.223802777777716e-06, "os": "Win", "t": "2026-12-03T19:36:10"}, {"p": "verify_layers_96px_avg", "kwh": 5.7546477321779874e-05, "kg": 2.6735287713016423e-05, "s": 1.669541800000161, "cpu": 2.6080058334000002e-05, "gpu": 2.2345851210001794e-05, "ram": 9.12056777777808e-06, "os": "Win", "t": "2026-12-03T19:36:19"}, {"p": "verify_layers_128px_avg", "kwh": 6.367451931600165e-05, "kg": 2.9582290230943942e-05, "s": 1.8283681000000342, "cpu": 2.8507404166e-05, "gpu": 2.5187520150002363e-05, "ram": 9.979594999999287e-06, "os": "Win", "t": "2026-12-03T19:36:29"}, {"p": "verify_layers_64px_max", "kwh": 6.650989657144662e-05, "kg": 3.08995668085421e-05, "s": 1.883530300000075, "cpu": 2.9767179167000004e-05, "gpu": 2.6616687960001606e-05, "ram": 1.0126029444445015e-05, "os": "Win", "t": "2026-12-03T19:36:38"}, {"p": "verify_layers_96px_avg", "kwh": 5.5115527532224314e-05, "kg": 2.5605902474085964e-05, "s": 1.6525091999999404, "cpu": 2.38097125e-05, "gpu": 2.2262517810001797e-05, "ram": 9.043297222222514e-06, "os": "Win", "t": "2026-12-03T19:36:52"}, {"p": "verify_layers_128px_avg", "kwh": 5.8328732680781376e-05, "kg": 2.7098712601233498e-05, "s": 1.6800596999999016, "cpu": 2.6732904167e-05, "gpu": 2.2447795736003223e-05, "ram": 9.14803277777815e-06, "os": "Win", "t": "2026-12-03T19:37:01"}, {"p": "verify_layers_64px_max", "kwh": 6.32357918125519e-05, "kg": 2.9378463575026238e-05, "s": 1.7780586999999741, "cpu": 2.9386295833000003e-05, "gpu": 2.414113042399635e-05, "ram": 9.70836555555555e-06, "os": "Win", "t": "2026-12-03T19:37:11"}, {"p": "verify_layers_64px_avg", "kwh": 6.502465917277732e-05, "kg": 3.0209546306443925e-05, "s": 1.7935574000000543, "cpu": 2.9848558333e-05, "gpu": 2.5355298061999904e-05, "ram": 9.820802777777419e-06, "os": "Win", "t": "2026-12-03T19:37:24"}]};
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const fmt = (v, d = 3) => Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const int = v => Number(v).toLocaleString("en-US");
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const NAME = {
+  std_resnet18_ft_final: "ResNet-18 · ft · 128 px",
+  std_mobilenet_v3_large_ft_final: "MobileNetV3-L · ft · 128 px",
+  owncnn_avg_64px_final: "Own CNN · avg · 64 px",
+  owncnn_avg_96px_final: "Own CNN · avg · 96 px",
+  owncnn_avg_128px_final: "Own CNN · avg · 128 px",
+  owncnn_max_64px_final: "Own CNN · max · 64 px",
+};
+const SHORT = {
+  std_resnet18_ft_final: "ResNet-18", std_mobilenet_v3_large_ft_final: "MobileNetV3-L",
+  owncnn_avg_64px_final: "avg 64", owncnn_avg_96px_final: "avg 96",
+  owncnn_avg_128px_final: "avg 128", owncnn_max_64px_final: "max 64 (final)",
+};
+const FINAL = "owncnn_max_64px_final";
+const fam = m => m.startsWith("owncnn") ? "--own" : m.includes("resnet") ? "--res" : "--mob";
+const T = Object.fromEntries(D.table.map(r => [r.model, r]));
+const G = D.groups;
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(html, e) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.opacity = 0;
+const row = (k, v) => `<div class="r"><span>${k}</span><span>${v}</span></div>`;
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/* ---------- KPIs ---------- */
+const totalKg = 0.0353, final = T[FINAL];
+$("#kpis").innerHTML = [
+  ["Final own model, test MAE", `${fmt(final.test_mae, 2)}<small>years</small>`, "ResNet-18 ft: 5.92 · mean baseline: 15.33", ""],
+  ["Parameters", `280<small>k</small>`, "40× fewer than ResNet-18 (11.2 M)", ""],
+  ["Acceptance bound 6.813", `✓ <small style="color:inherit">accepted</small>`, "6.036 ≤ min(1.15·5.924, 0.6·15.328)", "ok"],
+  ["Whole project", `35.3<small>g CO₂eq</small>`, "25 measured runs · 0.076 kWh", ""],
+].map(([l, v, s, c]) => `<div class="kpi ${c}"><div class="k-label">${l}</div><div class="k-val">${v}</div><div class="k-sub">${s}</div></div>`).join("");
+
+/* ---------- results table ---------- */
+(function () {
+  const order = ["std_resnet18_ft_final", "owncnn_avg_96px_final", FINAL, "owncnn_avg_64px_final", "owncnn_avg_128px_final", "std_mobilenet_v3_large_ft_final"];
+  const minMae = Math.min(...order.map(m => +T[m].test_mae));
+  let h = `<thead><tr><th>Model</th><th>Params</th><th>MFLOPs / img</th><th>Test MAE</th><th>RMSE</th><th>R²</th><th>Val MAE</th><th>Train kWh</th><th>Config kg CO₂</th><th>Family kg CO₂</th><th>ms / img</th><th>MB</th><th>kWh / 1k pred</th></tr></thead><tbody>`;
+  h += `<tr class="muted"><td>Mean baseline</td><td>0</td><td>0</td><td>15.328</td><td>19.80</td><td>0.000</td><td>15.258</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`;
+  for (const m of order) {
+    const r = T[m];
+    const tags = (m === FINAL ? '<span class="tag final">final</span>' : "") + (r.pareto === "True" ? '<span class="tag pareto">Pareto</span>' : "");
+    h += `<tr class="${m === FINAL ? "final" : ""}"><td><span class="dot" style="background:var(${fam(m)})"></span>${NAME[m]}${tags}</td>
+      <td>${int(r.params)}</td><td>${fmt(r.mflops_per_img, 1)}</td>
+      <td class="${+r.test_mae === minMae ? "best" : ""}">${fmt(r.test_mae)}</td><td>${fmt(r.test_rmse, 2)}</td><td>${fmt(r.test_r2)}</td>
+      <td>${fmt(G[m].val)}</td><td>${fmt(r.train_kwh, 4)}</td><td>${fmt(r.config_kg, 4)}</td><td>${fmt(r.family_kg, 4)}</td>
+      <td>${fmt(r.ms_per_img, 2)}</td><td>${fmt(r.model_mb, 1)}</td><td>${(+r.kwh_per_1000_pred).toExponential(2)}</td></tr>`;
+  }
+  $("#resTable").innerHTML = h + "</tbody>";
+})();
+
+/* ---------- Pareto scatter ---------- */
+let parX = "config_kg";
+function pareto(models, x) {
+  const s = [...models].sort((a, b) => (+T[a][x]) - (+T[b][x]) || (+T[a].test_mae) - (+T[b].test_mae));
+  const f = []; let best = Infinity;
+  for (const m of s) if (+T[m].test_mae < best) { f.push(m); best = +T[m].test_mae; }
+  return f;
+}
+function drawPareto() {
+  const svg = $("#parChart"); svg.innerHTML = "";
+  const W = 1000, H = 440, L = 70, R = 30, Tp = 20, B = 54;
+  const models = Object.keys(NAME);
+  const xs = models.map(m => +T[m][parX]);
+  const lx0 = Math.log10(Math.min(...xs)) - 0.12, lx1 = Math.log10(Math.max(...xs)) + 0.12;
+  const y0 = 5.6, y1 = 7.3;
+  const X = v => L + (Math.log10(v) - lx0) / (lx1 - lx0) * (W - L - R);
+  const Y = v => Tp + (y1 - v) / (y1 - y0) * (H - Tp - B);
+  const g = el("g", {class: "ax"}, svg);
+  for (let v = 5.6; v <= 7.31; v += 0.2) {
+    el("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "gridl"}, g);
+    el("text", {x: L - 10, y: Y(v) + 4, "text-anchor": "end"}, g).textContent = v.toFixed(1);
+  }
+  // log ticks
+  const ticks = [];
+  for (let e = Math.floor(lx0); e <= Math.ceil(lx1); e++) for (const k of [1, 2, 3, 5]) {
+    const v = k * 10 ** e, lv = Math.log10(v);
+    if (lv >= lx0 && lv <= lx1) ticks.push(v);
+  }
+  for (const v of ticks) {
+    el("line", {x1: X(v), x2: X(v), y1: Tp, y2: H - B, class: "gridl"}, g);
+    el("text", {x: X(v), y: H - B + 20, "text-anchor": "middle"}, g).textContent = parX === "config_kg" ? v.toPrecision(1) : v.toExponential(0);
+  }
+  el("line", {x1: L, x2: W - R, y1: H - B, y2: H - B}, g);
+  el("text", {x: (L + W - R) / 2, y: H - 10, "text-anchor": "middle"}, g).textContent =
+    parX === "config_kg" ? "kg CO₂eq per configuration (train + test inference + latency), log scale" : "kWh per 1,000 predictions, log scale";
+  el("text", {x: 16, y: (Tp + H - B) / 2, transform: `rotate(-90 16 ${(Tp + H - B) / 2})`, "text-anchor": "middle"}, g).textContent = "Test MAE (years)";
+  // acceptance line
+  el("line", {x1: L, x2: W - R, y1: Y(6.813), y2: Y(6.813), stroke: css("--good"), "stroke-width": 1.5, "stroke-dasharray": "6 5"}, svg);
+  el("text", {x: W - R, y: Y(6.813) - 7, "text-anchor": "end", class: "lbl2", style: `fill:${css("--good")}`}, svg).textContent = "acceptance bound 6.813";
+  // front
+  const front = pareto(models, parX);
+  let d = "";
+  front.forEach((m, i) => {
+    const px = X(+T[m][parX]), py = Y(+T[m].test_mae);
+    if (i === 0) d += `M${px},${H - B}L${px},${py}`;
+    else { d += `L${px},${Y(+T[front[i - 1]].test_mae)}L${px},${py}`; }
+  });
+  const last = front[front.length - 1];
+  d += `L${W - R},${Y(+T[last].test_mae)}`;
+  el("path", {d, fill: "none", stroke: css("--text"), "stroke-width": 2, "stroke-linejoin": "round", opacity: .75}, svg);
+  // points
+  const lblOff = parX === "config_kg"
+    ? {owncnn_avg_64px_final: [-12, -10, "end"], std_resnet18_ft_final: [-14, 20, "end"], owncnn_max_64px_final: [12, -10, "start"], owncnn_avg_96px_final: [12, -10, "start"], owncnn_avg_128px_final: [-12, -12, "end"], std_mobilenet_v3_large_ft_final: [12, 4, "start"]}
+    : {owncnn_avg_64px_final: [-12, -10, "end"], std_resnet18_ft_final: [12, 20, "start"], owncnn_max_64px_final: [12, -12, "start"], owncnn_avg_96px_final: [12, -10, "start"], owncnn_avg_128px_final: [-12, -10, "end"], std_mobilenet_v3_large_ft_final: [-12, 4, "end"]};
+  for (const m of models) {
+    const r = T[m], px = X(+r[parX]), py = Y(+r.test_mae), onF = front.includes(m);
+    el("circle", {cx: px, cy: py, r: m === FINAL ? 8 : 6.5, fill: css(fam(m)), stroke: css("--surface"), "stroke-width": 2}, svg);
+    if (onF) el("circle", {cx: px, cy: py, r: m === FINAL ? 12 : 10.5, fill: "none", stroke: css("--text"), "stroke-width": 1.4, opacity: .7}, svg);
+    const [dx, dy, a] = lblOff[m];
+    el("text", {x: px + dx, y: py + dy, "text-anchor": a, class: "lbl"}, svg).textContent = SHORT[m];
+    const hit = el("circle", {cx: px, cy: py, r: 18, fill: "transparent", style: "cursor:pointer"}, svg);
+    hit.addEventListener("mousemove", e => showTip(`<b>${NAME[m]}</b>${onF ? " · Pareto" : ""}` +
+      row("test MAE", fmt(r.test_mae)) + row("config CO₂", fmt(r.config_kg, 4) + " kg") +
+      row("energy / 1k pred", (+r.kwh_per_1000_pred).toExponential(2) + " kWh") + row("params", int(r.params)), e));
+    hit.addEventListener("mouseleave", hideTip);
+  }
+  const names = front.map(m => SHORT[m]).join(" → ");
+  $("#parTitle").textContent = parX === "config_kg" ? "Test MAE vs. configuration CO₂" : "Test MAE vs. inference energy";
+  $("#parCap").textContent = parX === "config_kg"
+    ? `Pareto front: ${names}. Fine-tuned ResNet-18 converges in 10 epochs, so it is both the most accurate and the cheapest configuration to train.`
+    : `Pareto front: ${names}. Per prediction the own CNNs are the efficient choice: the final 64 px model uses 2.4× less energy than ResNet-18.`;
+}
+document.querySelectorAll("#pareto .seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#pareto .seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  parX = b.dataset.x; drawPareto();
+}));
+
+/* ---------- architecture strip ---------- */
+$("#arch").innerHTML = [
+  ["in", "Input", "3 × 64 × 64"],
+  ["dc", "DoubleConv", "3→16 · 64²"], ["pl", "pool /2"],
+  ["dc", "DoubleConv", "16→32 · 32²"], ["pl", "pool /2"],
+  ["dc", "DoubleConv", "32→64 · 16²"], ["pl", "pool /2"],
+  ["bn", "Bottleneck ×2", "64→128 · 8²"], ["pl", "pool /2"],
+  ["bn", "Bottleneck ×2", "128→256 · 4²"],
+  ["in", "GAP + Dropout", "256"], ["in", "Linear", "256 → 1 (age)"],
+].map(([c, a, b], i) => (i ? '<span class="arr">→</span>' : "") + (c === "pl" ? `<div class="blk pl">${a}</div>` : `<div class="blk ${c}"><b>${a}</b><span>${b}</span></div>`)).join("");
+
+/* ---------- layer table + shares ---------- */
+(function () {
+  let h = `<thead><tr><th>Block</th><th>Output (C, H, W)</th><th>Params</th><th>MACs</th><th>Receptive field</th><th>Check</th></tr></thead><tbody>`;
+  for (const r of D.layers) h += `<tr><td class="mono">${r.block.replace("->", "→")}</td><td class="mono">${r.shape}</td><td>${r.params}</td><td>${r.macs}</td><td>${r.rf}</td><td class="pass">✓ pass</td></tr>`;
+  h += `<tr class="final"><td><b>Total</b></td><td></td><td><b>280,433</b></td><td><b>44,761,344</b></td><td><b>140 px</b></td><td class="pass">✓ all</td></tr></tbody>`;
+  $("#layerTable").innerHTML = h;
+  const groups = [["Stage 1 DoubleConv", [0]], ["Stage 2 DoubleConv", [2]], ["Stage 3 DoubleConv", [4]], ["Stage 4 Bottlenecks", [6, 7]], ["Stage 5 Bottlenecks", [9, 10]], ["Head (Linear)", [12]]];
+  const num = s => +String(s).replace(/,/g, "");
+  function bars(target, key, total, unit) {
+    $(target).innerHTML = groups.map(([n, idx]) => {
+      const v = idx.reduce((a, i) => a + num(D.layers[i][key]), 0), p = v / total * 100;
+      return `<div class="hbar" style="grid-template-columns:150px 1fr 64px"><span>${n}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="v">${p.toFixed(1)}%</span></div>`;
+    }).join("");
+  }
+  bars("#parShare", "params", 280433);
+  bars("#macShare", "macs", 44761344);
+})();
+
+/* ---------- ablation tables ---------- */
+(function () {
+  const r = m => `<td>${fmt(G[m].val)}</td><td>${fmt(T[m].test_mae)}</td><td>${fmt(T[m].mflops_per_img, 1)}</td><td>${G[m].sec.toFixed(0)} s</td><td>${fmt(T[m].config_kg, 4)}</td>`;
+  const head = first => `<thead><tr><th>${first}</th><th>Val MAE</th><th>Test MAE</th><th>MFLOPs</th><th>Train time</th><th>kg CO₂</th></tr></thead>`;
+  $("#ablRes").innerHTML = head("Size") + "<tbody>" + [["64 px", "owncnn_avg_64px_final"], ["96 px", "owncnn_avg_96px_final"], ["128 px", "owncnn_avg_128px_final"]].map(([n, m]) => `<tr><td>${n}</td>${r(m)}</tr>`).join("") + "</tbody>";
+  $("#ablPool").innerHTML = head("Pooling") + "<tbody>" + [["Average", "owncnn_avg_64px_final"], ["Max", FINAL]].map(([n, m]) => `<tr class="${m === FINAL ? "final" : ""}"><td>${n}${m === FINAL ? '<span class="tag final">final</span>' : ""}</td>${r(m)}</tr>`).join("") + "</tbody>";
+})();
+
+/* ---------- validation curves ---------- */
+const CURVES = [
+  ["owncnn_avg_64px_final", "--s1", false], ["owncnn_max_64px_final", "--s2", false],
+  ["owncnn_avg_96px_final", "--s3", false], ["owncnn_avg_128px_final", "--s4", false],
+  ["std_resnet18_ft_final", "--s5", true], ["std_mobilenet_v3_large_ft_final", "--s6", true],
+];
+function drawCurves() {
+  $("#curveLegend").innerHTML = CURVES.map(([m, c, dash]) => `<span><i style="background:var(${c});${dash ? "height:0;border-top:2px dashed var(" + c + ");background:none" : ""}"></i>${NAME[m]}</span>`).join("");
+  const svg = $("#curveChart"); svg.innerHTML = "";
+  const W = 1000, H = 380, L = 60, R = 30, Tp = 14, B = 44, y0 = 5.5, y1 = 11, x1 = 40;
+  const X = v => L + (v - 1) / (x1 - 1) * (W - L - R), Y = v => Tp + (y1 - Math.min(v, y1)) / (y1 - y0) * (H - Tp - B);
+  const g = el("g", {class: "ax"}, svg);
+  for (let v = 6; v <= 11; v += 1) { el("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "gridl"}, g); el("text", {x: L - 10, y: Y(v) + 4, "text-anchor": "end"}, g).textContent = v; }
+  for (const v of [1, 5, 10, 15, 20, 25, 30, 35, 40]) el("text", {x: X(v), y: H - B + 20, "text-anchor": "middle"}, g).textContent = v;
+  el("line", {x1: L, x2: W - R, y1: H - B, y2: H - B}, g);
+  el("text", {x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle"}, g).textContent = "epoch";
+  el("text", {x: 14, y: (Tp + H - B) / 2, transform: `rotate(-90 14 ${(Tp + H - B) / 2})`, "text-anchor": "middle"}, g).textContent = "Val MAE (clipped at 11)";
+  el("defs", {}, svg).innerHTML = `<clipPath id="cc"><rect x="${L}" y="${Tp - 2}" width="${W - L - R}" height="${H - Tp - B + 2}"/></clipPath>`;
+  const lines = el("g", {"clip-path": "url(#cc)"}, svg);
+  for (const [m, c, dash] of CURVES) {
+    const pts = D.hist[m];
+    el("path", {d: pts.map(([e, v], i) => `${i ? "L" : "M"}${X(e)},${Y(v)}`).join(""), fill: "none", stroke: css(c), "stroke-width": m === FINAL ? 2.6 : 2, "stroke-dasharray": dash ? "6 4" : "", "stroke-linejoin": "round"}, lines);
+  }
+  const cross = el("line", {y1: Tp, y2: H - B, stroke: css("--text-3"), "stroke-width": 1, opacity: 0}, svg);
+  const dots = CURVES.map(([m, c]) => el("circle", {r: 4, fill: css(c), stroke: css("--surface"), "stroke-width": 2, opacity: 0}, svg));
+  const hit = el("rect", {x: L, y: Tp, width: W - L - R, height: H - Tp - B, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const ep = Math.max(1, Math.min(40, Math.round(1 + (p.x - L) / (W - L - R) * (x1 - 1))));
+    cross.setAttribute("x1", X(ep)); cross.setAttribute("x2", X(ep)); cross.setAttribute("opacity", 1);
+    let html = `<b>Epoch ${ep}</b>`;
+    CURVES.forEach(([m, c], i) => {
+      const v = (D.hist[m].find(q => q[0] === ep) || [])[1];
+      if (v === undefined) { dots[i].setAttribute("opacity", 0); return; }
+      dots[i].setAttribute("cx", X(ep)); dots[i].setAttribute("cy", Y(v)); dots[i].setAttribute("opacity", 1);
+      html += `<div class="r"><span><span class="dot" style="background:var(${c});width:8px;height:8px;margin-right:6px"></span>${SHORT[m]}</span><span>${v.toFixed(3)}</span></div>`;
+    });
+    showTip(html, e);
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); });
+}
+
+/* ---------- age-group bars ---------- */
+function drawAge() {
+  const svg = $("#ageChart"); svg.innerHTML = "";
+  const M = [[FINAL, "--own"], ["std_resnet18_ft_final", "--res"], ["std_mobilenet_v3_large_ft_final", "--mob"]];
+  const groups = G[FINAL].age.map(a => a[0]);
+  const W = 1000, H = 360, L = 56, R = 16, Tp = 14, B = 46, ymax = 15;
+  const gw = (W - L - R) / groups.length, bw = Math.min(26, (gw - 26) / 3);
+  const Y = v => Tp + (ymax - v) / ymax * (H - Tp - B);
+  const g = el("g", {class: "ax"}, svg);
+  for (let v = 0; v <= 15; v += 3) { el("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "gridl"}, g); el("text", {x: L - 10, y: Y(v) + 4, "text-anchor": "end"}, g).textContent = v; }
+  el("text", {x: 14, y: (Tp + H - B) / 2, transform: `rotate(-90 14 ${(Tp + H - B) / 2})`, "text-anchor": "middle"}, g).textContent = "Test MAE (years)";
+  groups.forEach((grp, gi) => {
+    const cx = L + gw * gi + gw / 2, n = G[FINAL].age[gi][1];
+    el("text", {x: cx, y: H - B + 19, "text-anchor": "middle", class: "lbl"}, svg).textContent = grp;
+    el("text", {x: cx, y: H - B + 34, "text-anchor": "middle", class: "lbl2"}, svg).textContent = `n = ${n}`;
+    M.forEach(([m, c], i) => {
+      const v = G[m].age[gi][2], x = cx + (i - 1.5) * (bw + 2), y = Y(v), h = H - B - y;
+      el("path", {d: `M${x},${H - B}V${y + 4}Q${x},${y} ${x + 4},${y}H${x + bw - 4}Q${x + bw},${y} ${x + bw},${y + 4}V${H - B}Z`, fill: css(c)}, svg);
+      const hit = el("rect", {x: x - 1, y: Tp, width: bw + 2, height: H - B - Tp, fill: "transparent"}, svg);
+      hit.addEventListener("mousemove", e => showTip(`<b>${NAME[m]}</b>` + row("age group", grp) + row("test MAE", v.toFixed(2) + " y") + row("mean error", (G[m].age[gi][3] >= 0 ? "+" : "") + G[m].age[gi][3].toFixed(2) + " y") + row("images", n), e));
+      hit.addEventListener("mouseleave", hideTip);
+    });
+  });
+  el("line", {x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: css("--line")}, svg);
+}
+
+/* ---------- group tables ---------- */
+$("#raceTable").innerHTML = `<thead><tr><th>Group</th><th>n</th><th>MAE</th></tr></thead><tbody>` + G[FINAL].race.map(([n, c, v]) => `<tr><td>${n}</td><td>${c}</td><td>${v.toFixed(2)}</td></tr>`).join("") + "</tbody>";
+$("#genderTable").innerHTML = `<thead><tr><th>Group</th><th>n</th><th>MAE</th></tr></thead><tbody>` + G[FINAL].gender.map(([n, c, v]) => `<tr><td>${n}</td><td>${c}</td><td>${v.toFixed(2)}</td></tr>`).join("") + "</tbody>";
+
+/* ---------- footprint ---------- */
+(function () {
+  const E = D.emissions;
+  const sum = (pred, k = "kg") => E.filter(pred).reduce((a, r) => a + r[k], 0);
+  const cnt = pred => E.filter(pred).length;
+  const parts = [
+    ["Own CNN (4 configs + ablations)", r => r.p.startsWith("owncnn")],
+    ["MobileNetV3-L fine-tuning", r => r.p.startsWith("std_mobilenet")],
+    ["ResNet-18 fine-tuning", r => r.p.startsWith("std_resnet18")],
+    ["Image caching (64/96/128 px)", r => r.p.startsWith("cache_images")],
+    ["Windows setup smoke test", r => r.p.startsWith("smoke")],
+    ["Layer verification", r => r.p.startsWith("verify_layers")],
+    ["Data preparation + split", r => r.p.startsWith("data_prep")],
+    ["Mean / median baseline", r => r.p.startsWith("baseline")],
+  ];
+  const all = sum(() => true), max = sum(parts[0][1]);
+  $("#fpBars").innerHTML = parts.map(([n, f]) => {
+    const v = sum(f);
+    return `<div class="hbar"><span>${n} <span style="color:var(--text-3)">· ${cnt(f)}</span></span><div class="track"><div class="fill" style="width:${Math.max(v / max * 100, .4)}%"></div></div><span class="v">${v < 1e-6 ? "< 0.000001" : v.toFixed(5)}</span></div>`;
+  }).join("") + `<div class="hbar total"><span>All logged runs · ${E.length}</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v" style="color:var(--text)">${all.toFixed(4)}</span></div>`;
+  const kwh = k => E.reduce((a, r) => a + r[k], 0);
+  const tk = kwh("cpu") + kwh("gpu") + kwh("ram");
+  $("#fpFacts").innerHTML = `
+    <p style="margin-top:0"><b style="color:var(--text)">${(all * 1000).toFixed(1)} g CO₂eq</b> for all ${E.length} logged runs (${kwh("kwh").toFixed(4)} kWh). The summary table in <code>results/final_table.md</code> lists 35.3 g for the 25 runs before the later layer-verification runs.</p>
+    <p><b style="color:var(--text)">Energy by component:</b> GPU ${(kwh("gpu") / tk * 100).toFixed(0)}%, CPU ${(kwh("cpu") / tk * 100).toFixed(0)}%, RAM ${(kwh("ram") / tk * 100).toFixed(0)}%.</p>
+    <p><b style="color:var(--text)">The own CNN cost more in total</b> than either standard model (${(sum(parts[0][1]) * 1000).toFixed(1)} g vs. ${(sum(parts[2][1]) * 1000).toFixed(1)} g for ResNet-18), because it trains from scratch for 40 epochs and four configurations were explored.</p>
+    <p><b style="color:var(--text)">It pays back at inference.</b> The avg 64 px configuration used only 2.3·10⁻⁵ kWh more than ResNet-18 to train and saves 8.2·10⁻⁹ kWh per prediction, so it breaks even after about 2,800 predictions.</p>
+    <p style="margin-bottom:0"><b style="color:var(--text)">Failed runs count too.</b> One ResNet-18 run was killed after epoch 1 before CodeCarbon could write its row; it is listed in <code>logs/runs.csv</code> with an estimate of ~0.0002 kg.</p>`;
+})();
+
+/* ---------- gauge ---------- */
+function drawGauge() {
+  const svg = $("#gauge"); svg.innerHTML = "";
+  const L = 40, R = 150, W = 1000, y = 62, x0 = 5.5, x1 = 10;
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  el("rect", {x: X(x0), y: y - 7, width: X(6.813) - X(x0), height: 14, rx: 4, fill: css("--accent-soft")}, svg);
+  el("rect", {x: X(6.813), y: y - 7, width: X(x1) - X(6.813), height: 14, rx: 4, fill: css("--surface-2")}, svg);
+  for (const v of [6, 7, 8, 9, 10]) el("text", {x: X(v), y: y + 52, "text-anchor": "middle", class: "lbl2"}, svg).textContent = v;
+  const marks = [[5.924, "ResNet-18 5.92", -1, "--res", "end"], [6.036, "own CNN 6.04", 1, "--own", "middle"], [6.813, "bound 6.813", -1, "--good", "start"], [9.197, "0.6 × mean 9.20", 1, "--text-3", "middle"]];
+  for (const [v, t, s, c, a] of marks) {
+    el("line", {x1: X(v), x2: X(v), y1: y - 14, y2: y + 14, stroke: css(c), "stroke-width": v === 6.036 ? 3 : 2}, svg);
+    el("text", {x: X(v) + (a === "end" ? 4 : a === "start" ? -4 : 0), y: s < 0 ? y - 22 : y + 32, "text-anchor": a, class: v === 6.036 ? "lbl" : "lbl2"}, svg).textContent = t;
+  }
+  el("text", {x: W - R + 16, y: y + 4, class: "lbl2"}, svg).textContent = "mean baseline 15.33 →";
+}
+
+/* ---------- theme ---------- */
+function drawAll() { drawPareto(); drawCurves(); drawAge(); drawGauge(); }
+const saved = localStorage.getItem("theme"); if (saved) document.documentElement.dataset.theme = saved;
+$("#themeBtn").addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  localStorage.setItem("theme", document.documentElement.dataset.theme);
+  drawAll();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+drawAll();
+</script>
+</body>
+</html>
